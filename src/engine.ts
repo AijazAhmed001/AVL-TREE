@@ -1,0 +1,30 @@
+export type Node={id:string;value:number;height:number;left:Node|null;right:Node|null};
+export type Event={type:string;value?:number;detail?:string};
+let serial=0; export const node=(value:number):Node=>({id:`n${++serial}`,value,height:1,left:null,right:null});
+export const height=(n:Node|null):number=>n?.height??0;
+export const bf=(n:Node|null):number=>n?height(n.left)-height(n.right):0;
+const update=(n:Node)=>{n.height=1+Math.max(height(n.left),height(n.right));return n};
+export const clone=(n:Node|null):Node|null=>n?({...n,left:clone(n.left),right:clone(n.right)}):null;
+export function rotateRight(y:Node):Node{const x=y.left!;const t=x.right;x.right=y;y.left=t;update(y);return update(x)}
+export function rotateLeft(x:Node):Node{const y=x.right!;const t=y.left;y.left=x;x.right=t;update(x);return update(y)}
+export function insert(root:Node|null,value:number,balanced=true,events:Event[]=[]):Node{if(!root){events.push({type:'created',value});return node(value)}if(value===root.value)throw Error(`${value} is already in the tree.`);events.push({type:'visited',value:root.value,detail:value<root.value?'go left':'go right'});if(value<root.value)root.left=insert(root.left,value,balanced,events);else root.right=insert(root.right,value,balanced,events);update(root);events.push({type:'height',value:root.value,detail:`height ${root.height}, BF ${bf(root)}`});if(!balanced)return root;const b=bf(root);if(b>1&&value<root.left!.value){events.push({type:'rotation',value:root.value,detail:'LL · right rotation'});return rotateRight(root)}if(b< -1&&value>root.right!.value){events.push({type:'rotation',value:root.value,detail:'RR · left rotation'});return rotateLeft(root)}if(b>1&&value>root.left!.value){events.push({type:'rotation',value:root.value,detail:'LR · left then right'});root.left=rotateLeft(root.left!);return rotateRight(root)}if(b< -1&&value<root.right!.value){events.push({type:'rotation',value:root.value,detail:'RL · right then left'});root.right=rotateRight(root.right!);return rotateLeft(root)}return root}
+const minNode=(n:Node):Node=>n.left?minNode(n.left):n;
+export function remove(root:Node|null,value:number,events:Event[]=[]):Node|null{if(!root)return null;if(value<root.value)root.left=remove(root.left,value,events);else if(value>root.value)root.right=remove(root.right,value,events);else{events.push({type:'deleted',value});if(!root.left||!root.right)return root.left??root.right;const successor=minNode(root.right);root.value=successor.value;root.right=remove(root.right,successor.value,events)}if(!root)return null;update(root);const b=bf(root);if(b>1&&bf(root.left)>=0){events.push({type:'rotation',value:root.value,detail:'LL · right rotation'});return rotateRight(root)}if(b>1){events.push({type:'rotation',value:root.value,detail:'LR · left then right'});root.left=rotateLeft(root.left!);return rotateRight(root)}if(b< -1&&bf(root.right)<=0){events.push({type:'rotation',value:root.value,detail:'RR · left rotation'});return rotateLeft(root)}if(b< -1){events.push({type:'rotation',value:root.value,detail:'RL · right then left'});root.right=rotateRight(root.right!);return rotateLeft(root)}return root}
+export const search=(n:Node|null,v:number):number[]=>{const path:number[]=[];while(n){path.push(n.value);if(n.value===v)break;n=v<n.value?n.left:n.right}return path};
+export const inorder=(n:Node|null):number[]=>n?[...inorder(n.left),n.value,...inorder(n.right)]:[];
+export const preorder=(n:Node|null):number[]=>n?[n.value,...preorder(n.left),...preorder(n.right)]:[];
+export const postorder=(n:Node|null):number[]=>n?[...postorder(n.left),...postorder(n.right),n.value]:[];
+export const levelorder=(root:Node|null):number[]=>{const out:number[]=[],q=root?[root]:[];while(q.length){const n=q.shift()!;out.push(n.value);if(n.left)q.push(n.left);if(n.right)q.push(n.right)}return out};
+export function validate(root:Node|null,min=-Infinity,max=Infinity):boolean{return !root||(root.value>min&&root.value<max&&Math.abs(bf(root))<=1&&root.height===1+Math.max(height(root.left),height(root.right))&&validate(root.left,min,root.value)&&validate(root.right,root.value,max))}
+export const count=(n:Node|null):number=>n?1+count(n.left)+count(n.right):0;
+export const leafCount=(n:Node|null):number=>!n?0:!n.left&&!n.right?1:leafCount(n.left)+leafCount(n.right);
+export const internalCount=(n:Node|null):number=>count(n)-leafCount(n);
+export const validateBST=(n:Node|null,min=-Infinity,max=Infinity):boolean=>!n||(n.value>min&&n.value<max&&validateBST(n.left,min,n.value)&&validateBST(n.right,n.value,max));
+export const findParent=(root:Node|null,value:number):Node|null=>{let p:Node|null=null,n=root;while(n&&n.value!==value){p=n;n=value<n.value?n.left:n.right}return n?p:null};
+export const findMin=(n:Node|null):number|null=>n?findMin(n.left)??n.value:null;
+export const findMax=(n:Node|null):number|null=>n?findMax(n.right)??n.value:null;
+export const nodeDepth=(root:Node|null,value:number):number|null=>{let n=root,d=0;while(n){if(n.value===value)return d;n=value<n.value?n.left:n.right;d++}return null};
+export const averageSearchPath=(root:Node|null):number=>{const n=count(root);if(!n)return 0;let sum=0;const walk=(x:Node|null,d:number)=>{if(x){sum+=d+1;walk(x.left,d+1);walk(x.right,d+1)}};walk(root,0);return sum/n};
+export const getPredecessor=(root:Node|null,value:number):number|null=>{let n=root,best:number|null=null;while(n){if(value<=n.value)n=n.left;else{best=n.value;n=n.right}}return best};
+export const getSuccessor=(root:Node|null,value:number):number|null=>{let n=root,best:number|null=null;while(n){if(value>=n.value)n=n.right;else{best=n.value;n=n.left}}return best};
+export function removeBST(root:Node|null,value:number):Node|null{if(!root)return null;if(value<root.value)root.left=removeBST(root.left,value);else if(value>root.value)root.right=removeBST(root.right,value);else{if(!root.left)return root.right;if(!root.right)return root.left;const s=minNode(root.right);root.value=s.value;root.right=removeBST(root.right,s.value)}root.height=1+Math.max(height(root.left),height(root.right));return root}
